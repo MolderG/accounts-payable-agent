@@ -1,0 +1,15 @@
+title = "accounts-payable-agent"
+
+[extend]
+useDefault = true
+
+# These rules apply to the `dir` scan only, on purpose. In that scan gitleaks sees absolute
+# paths under the /repo mount (see scripts/secrets.sh). In the `git` scan it sees paths
+# relative to the repository root, so the "^/repo/" prefix never matches there and nothing
+# that was committed can be hidden by this list. Do not remove the anchors.
+[[allowlists]]
+description = "Local-only paths in the dir scan (absolute under /repo). Git history paths are relative, so this never hides anything committed."
+paths = [
+  '''^/repo/(node_modules|\.next|coverage)/''',
+  '''^/repo/\.env$''',
+]

@@ -1,0 +1,23 @@
+# Local development database. Same major version and image tag as the CI service container.
+services:
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ap
+      # Local use only. This is not a secret: the port below is bound to 127.0.0.1.
+      POSTGRES_PASSWORD: ap_local_only
+      POSTGRES_DB: accounts_payable
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Postgres 18 images keep the data in a versioned folder below /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ap -d accounts_payable"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

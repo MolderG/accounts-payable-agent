@@ -1,0 +1,7 @@
+.next/
+coverage/
+drizzle/
+.pnpm-store/
+pnpm-lock.yaml
+# Approved documents: not reformatted, to keep their text exactly as approved.
+docs/

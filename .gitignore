@@ -3,3 +3,12 @@
 .env.*
 !.env.example
 node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+pnpm-debug.log*
+.vercel/
+.pnpm-store/
