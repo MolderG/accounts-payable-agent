@@ -1,0 +1,22 @@
+allowBuilds:
+  # esbuild's install script only verifies the prebuilt binary, which also works without it.
+  esbuild: false
+# pnpm waits 24 hours before it installs a new release (minimumReleaseAge). next@16.5.2 and the
+# packages that go with it were published on 2026-12-15 (the last one, next itself, at 18:55 UTC),
+# so on 2026-12-16 they were still inside that window and pnpm added them to this list. They are
+# exact versions with hashes in pnpm-lock.yaml. RULE: remove this whole list on the first
+# dependency update after 2026-12-16 18:55 UTC, run `pnpm install`, and check that
+# pnpm-lock.yaml does not change.
+minimumReleaseAgeExclude:
+  - "@next/env@16.5.2"
+  - "@next/eslint-plugin-next@16.5.2"
+  - "@next/swc-darwin-arm64@16.5.2"
+  - "@next/swc-darwin-x64@16.5.2"
+  - "@next/swc-linux-arm64-gnu@16.5.2"
+  - "@next/swc-linux-arm64-musl@16.5.2"
+  - "@next/swc-linux-x64-gnu@16.5.2"
+  - "@next/swc-linux-x64-musl@16.5.2"
+  - "@next/swc-win32-arm64-msvc@16.5.2"
+  - "@next/swc-win32-x64-msvc@16.5.2"
+  - eslint-config-next@16.5.2
+  - next@16.5.2
