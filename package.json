@@ -5,9 +5,9 @@
   "description": "AP invoice agent: portfolio project for a simulated client (Pinewell Mechanical Services). All data is synthetic.",
   "packageManager": "pnpm@11.6.0",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
@@ -16,6 +16,7 @@
     "check": "prettier --check . && eslint . --max-warnings 0 && tsc --noEmit && vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "quickbooks:refresh": "tsx --env-file=.env scripts/quickbooks-refresh.ts",
     "secrets": "bash scripts/secrets.sh"
   },
   "dependencies": {
@@ -43,6 +44,7 @@
     "eslint-config-next": "16.5.2",
     "prettier": "3.10.3",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }
