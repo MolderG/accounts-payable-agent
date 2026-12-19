@@ -1,0 +1,70 @@
+name: OpenBot notify
+
+# Tells OpenBot, so the team wakes up on its own, in exactly two cases:
+#   1. the repository owner (MolderG) requests changes on a pull request or comments on it
+#      (a review that only approves does not notify: the merge is automatic and has its own case);
+#   2. a pull request is merged into main.
+#
+# The work is done by scripts/openbot-notify.sh. It needs two repository secrets, kept only by the
+# owner: OPENBOT_WEBHOOK_URL and OPENBOT_WEBHOOK_SECRET. Without them the job only prints a
+# warning and does not fail.
+#
+# WHO CAN READ THE SECRETS: for a review, GitHub runs this workflow and the script from the pull
+# request's own branch, with the secrets. So a pull request from this repository can change what
+# runs. Only people with write access to the repository should exist as collaborators. A pull
+# request from a fork never receives the secrets, so it only prints the warning.
+#
+# RULES for this file:
+# - Never switch the `pull_request` trigger to its `_target` variant: that one runs with secrets
+#   on code that someone else controls.
+# - Never write `${{ ... }}` with text that a person can type (title, body, comment, branch name)
+#   inside `run:`. Pass values through `env:`, and the script checks each one.
+# - Never `echo` a secret.
+on:
+  pull_request_review:
+    types: [submitted]
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+# The job only reads the repository, to fetch the script.
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    name: Notify OpenBot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Case 1: a review by the owner that requests changes or only comments.
+    # Case 2: a pull request that was merged (a pull request that was closed without a merge is not).
+    if: >-
+      (github.event_name == 'pull_request_review'
+      && github.event.review.user.login == 'MolderG'
+      && (github.event.review.state == 'changes_requested' || github.event.review.state == 'commented'))
+      || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+    steps:
+      # Only the script is needed. For a review, the checkout is the pull request's own merge
+      # commit. For a merged pull request that merge commit is gone, so main is used: it already
+      # has the merge.
+      - name: Check out the script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && 'main' || '' }}
+          sparse-checkout: scripts/openbot-notify.sh
+          # Cone mode (the default) would also bring every file in the root of the repository.
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Send the notification
+        env:
+          OPENBOT_WEBHOOK_URL: ${{ secrets.OPENBOT_WEBHOOK_URL }}
+          OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # One per run and attempt. OpenBot treats a repeated id as a duplicate.
+          DELIVERY_ID: gh-${{ github.run_id }}-${{ github.run_attempt }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash scripts/openbot-notify.sh
