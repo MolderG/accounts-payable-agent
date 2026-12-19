@@ -8,6 +8,13 @@
       "when": 1797682227627,
       "tag": "0000_create_quickbooks_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797714041561,
+      "tag": "0001_create_vendors",
+      "breakpoints": true
     }
   ]
 }

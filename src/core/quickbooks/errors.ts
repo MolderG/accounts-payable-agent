@@ -34,6 +34,31 @@ export class TokenRequestError extends QuickBooksError {
 /** The network failed, Intuit did not answer in time, or Intuit had a server problem. Try again later. */
 export class QuickBooksUnavailableError extends QuickBooksError {}
 
+/**
+ * Intuit refused an API request (a 4xx other than 408 and 429, for example 401 when the access
+ * token is not accepted). Only the status and the Fault `code` and `type`, which are checked
+ * against a strict pattern, are kept. The Fault message and the body never are.
+ */
+export class QuickBooksApiError extends QuickBooksError {
+  readonly status: number;
+  readonly faultCode: string | undefined;
+  readonly faultType: string | undefined;
+
+  constructor(
+    message: string,
+    status: number,
+    fault: { code?: string; type?: string } = {},
+  ) {
+    super(message);
+    this.status = status;
+    this.faultCode = fault.code;
+    this.faultType = fault.type;
+  }
+}
+
+/** Intuit answered 200, but not in the shape the app expects. The message is fixed text. */
+export class QuickBooksResponseError extends QuickBooksError {}
+
 /** There is no saved connection for this company. */
 export class NotConnectedError extends QuickBooksError {
   constructor() {

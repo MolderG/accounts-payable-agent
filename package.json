@@ -17,6 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "quickbooks:refresh": "tsx --env-file=.env scripts/quickbooks-refresh.ts",
+    "quickbooks:sync-vendors": "tsx --env-file=.env scripts/quickbooks-sync-vendors.ts",
     "secrets": "bash scripts/secrets.sh"
   },
   "dependencies": {

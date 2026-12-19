@@ -60,7 +60,13 @@ pnpm dev                    # open http://localhost:3000 and select "Connect to 
 pnpm quickbooks:refresh     # optional: forces one real token renewal and prints only times
 ```
 
-On Intuit's page, sign in and pick the sandbox company. You come back to the home page and it shows **Connected**. If the connection stops working (revoked, or unused for 100 days), the page shows **Reconnect**.
+On Intuit's page, sign in and pick the sandbox company. You come back to the home page and it shows **Connected**.
+
+If the connection stops working, the page tells you what to do:
+
+- **Revoked, or refused by Intuit:** once the app has tried to use the connection, the page shows **Needs reconnect** and the button **Reconnect to QuickBooks**.
+- **Unused for 100 days:** the page keeps showing **Connected**, with the button **Connect again**, until something uses the connection for the first time (`pnpm quickbooks:refresh` or `pnpm quickbooks:sync-vendors`). Intuit then refuses it, and the page changes to **Needs reconnect**. Selecting **Connect again** earlier works too.
+- **Nothing saved yet:** the button is **Connect to QuickBooks**.
 
 Notes:
 
@@ -68,6 +74,36 @@ Notes:
 - If you lose or change `TOKEN_ENCRYPTION_KEY`, the saved tokens cannot be read any more. Connect again: no business data is lost.
 - The QuickBooks routes have no login yet (MOL-39). That is why `pnpm dev` and `pnpm start` listen only on `127.0.0.1`: nobody else on your network can reach the app. Open it at `http://localhost:3000`, which is also the address registered with Intuit.
 - `pnpm quickbooks:refresh` runs the TypeScript file with `tsx` (a dev dependency) and reads `.env`. It prints only times, never a token.
+- The tests use answers recorded from the Intuit sandbox (`src/core/quickbooks/testing/README.md`). They never call Intuit and never read the QuickBooks variables.
+
+## Copy the QuickBooks suppliers into PostgreSQL
+
+```bash
+pnpm quickbooks:sync-vendors
+```
+
+It reads every supplier (Vendor) of the connected sandbox company, **active and inactive**, and saves them in the `vendors` table. It uses the connection that was made last, and it only reads from QuickBooks (GET). Run it again and nothing is duplicated: the database has one row per company and supplier.
+
+It saves a closed list of fields only: the QuickBooks `Id` and `SyncToken`, the display name, the company name, the primary email, the active flag and the time of the last change in QuickBooks. Tax ID, account number, bank details and the raw JSON are never saved (`docs/scope.md`, section 11).
+
+The report prints counts only, never a token or the company id:
+
+```text
+QuickBooks says it has:   26
+Read from QuickBooks:     26 (26 active, 0 inactive)
+In the database:          26 (0 only in the database, kept)
+
+New:                      0
+Changed:                  0
+Unchanged:                26
+
+OK: QuickBooks, the read and the database all have 26 vendors.
+```
+
+- **The three numbers:** what QuickBooks says it has, how many were read, and how many rows the database holds for this company. If the first two differ, the command prints `MISMATCH`, saves nothing and exits with code 1.
+- **New, Changed, Unchanged:** a supplier whose `SyncToken` is different counts as changed. On a second run with no change in QuickBooks, New and Changed are 0.
+- **Only in the database:** a row that QuickBooks did not send is kept, never deleted, and counted here.
+- **If Intuit fails:** nothing is saved. After HTTP 429 (too many requests), wait 60 seconds and run it again.
 
 ## Notifying OpenBot from GitHub
 
