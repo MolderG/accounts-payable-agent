@@ -10,6 +10,6 @@ useDefault = true
 [[allowlists]]
 description = "Local-only paths in the dir scan (absolute under /repo). Git history paths are relative, so this never hides anything committed."
 paths = [
-  '''^/repo/(node_modules|\.next|coverage)/''',
+  '''^/repo/(node_modules|\.next|coverage|\.pnpm-store)/''',
   '''^/repo/\.env$''',
 ]

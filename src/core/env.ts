@@ -3,7 +3,7 @@ import { z } from "zod";
 export const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-sonnet-5.5";
 
 // An empty string in .env (for example `OPENROUTER_MODEL=`) means "not set".
-const emptyToUndefined = (value: unknown) =>
+export const emptyToUndefined = (value: unknown) =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
 
 const envSchema = z.object({

@@ -50,6 +50,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The tests use the tables, so the migrations are applied first. Same command as locally.
+      - name: Apply the database migrations
+        run: pnpm db:migrate
+
       - name: Check (format, lint, types, tests)
         run: pnpm check
 
