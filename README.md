@@ -68,3 +68,7 @@ Notes:
 - If you lose or change `TOKEN_ENCRYPTION_KEY`, the saved tokens cannot be read any more. Connect again: no business data is lost.
 - The QuickBooks routes have no login yet (MOL-39). That is why `pnpm dev` and `pnpm start` listen only on `127.0.0.1`: nobody else on your network can reach the app. Open it at `http://localhost:3000`, which is also the address registered with Intuit.
 - `pnpm quickbooks:refresh` runs the TypeScript file with `tsx` (a dev dependency) and reads `.env`. It prints only times, never a token.
+
+## Notifying OpenBot from GitHub
+
+The `openbot-notify` workflow tells OpenBot when the owner requests changes or comments on a pull request, and when a pull request is merged into `main`. It uses the repository secrets `OPENBOT_WEBHOOK_URL` and `OPENBOT_WEBHOOK_SECRET`, which only the repository owner stores (Settings > Secrets and variables > Actions). Without them the workflow only prints a warning and does not fail.
