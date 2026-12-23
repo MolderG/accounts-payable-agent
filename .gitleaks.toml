@@ -4,9 +4,11 @@ title = "accounts-payable-agent"
 useDefault = true
 
 # These rules apply to the `dir` scan only, on purpose. In that scan gitleaks sees absolute
-# paths under the /repo mount (see scripts/secrets.sh). In the `git` scan it sees paths
-# relative to the repository root, so the "^/repo/" prefix never matches there and nothing
-# that was committed can be hidden by this list. Do not remove the anchors.
+# paths. With Docker they are under the /repo mount. With an installed gitleaks,
+# scripts/secrets.sh changes each "^/repo/" below to the real path of the repository. In the
+# `git` scan gitleaks sees paths relative to the repository root, so an absolute prefix never
+# matches there and nothing that was committed can be hidden by this list. Do not remove the
+# anchors, and start every new path here with '''^/repo/ too.
 [[allowlists]]
 description = "Local-only paths in the dir scan (absolute under /repo). Git history paths are relative, so this never hides anything committed."
 paths = [
