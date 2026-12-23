@@ -11,6 +11,7 @@ The scope, the discovery notes and the architecture decisions are in [`docs/`](d
 - Node.js 26 (see `.node-version`)
 - pnpm 11 (the exact version is in the `packageManager` field of `package.json`)
 - Docker (for the local PostgreSQL and the secret scan)
+- Optional: [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1, to run the secret scan without Docker
 
 ## Run it locally
 
@@ -31,6 +32,7 @@ Notes:
 - `pnpm check` needs the database from `docker compose up -d` with the migrations applied (`pnpm db:migrate`), because some tests use a real PostgreSQL. They only create and delete their own rows (company ids that start with `test-`), so a real QuickBooks connection in the same database is never touched.
 - `pnpm build` makes a production build. It needs neither the database nor the QuickBooks variables.
 - `pnpm db:generate` writes a new migration after you change `src/db/schema.ts`. `pnpm db:migrate` applies the migrations.
+- `pnpm secrets` uses the `gitleaks` in your `PATH` if it is exactly the version pinned in `scripts/secrets.sh`. If not, it uses the pinned Docker image. With neither, it fails. CI always uses the Docker image. The output says which one ran.
 
 ## Connect the QuickBooks sandbox
 
