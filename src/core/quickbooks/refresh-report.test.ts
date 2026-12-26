@@ -1,15 +1,17 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EnvError } from "../env";
 import { decryptToken, encryptToken, TokenCryptoError } from "./crypto";
 import {
   NeedsReconnectError,
   NotConnectedError,
+  QuickBooksApiError,
   QuickBooksUnavailableError,
   TokenRequestError,
 } from "./errors";
-import { describeRefreshError, formatTimes } from "./refresh-report";
+import { describeCommandError, formatTimes } from "./refresh-report";
 
-describe("describeRefreshError", () => {
+describe("describeCommandError", () => {
   it("tells the user to connect again when the encryption key does not match the saved tokens", () => {
     // The real situation: the tokens were saved with one key and the app now has another.
     const saved = encryptToken("placeholder-token", Buffer.alloc(32, 1), {
@@ -27,41 +29,74 @@ describe("describeRefreshError", () => {
     }
 
     expect(error).toBeInstanceOf(TokenCryptoError);
-    expect(describeRefreshError(error)).toBe(
-      "TOKEN_ENCRYPTION_KEY does not match the saved tokens. Connect again from the home page.",
+    expect(describeCommandError(error)).toBe(
+      'TOKEN_ENCRYPTION_KEY does not match the saved tokens. Open http://localhost:3000 and select "Connect again".',
     );
   });
 
   it("does not send a key problem to the database", () => {
-    const text = describeRefreshError(new TokenCryptoError("fixed text"));
+    const text = describeCommandError(new TokenCryptoError("fixed text"));
 
     expect(text).not.toContain("database");
     expect(text).not.toContain("docker");
   });
 
-  it("explains a missing connection and where to connect", () => {
-    expect(describeRefreshError(new NotConnectedError())).toContain(
-      "http://localhost:3000",
+  it("explains a missing connection and names the button the page shows", () => {
+    expect(describeCommandError(new NotConnectedError())).toBe(
+      'No QuickBooks connection is saved. Start the app (pnpm dev), open http://localhost:3000 and select "Connect to QuickBooks".',
     );
   });
 
-  it("explains a connection that needs a reconnect", () => {
-    const text = describeRefreshError(new NeedsReconnectError());
+  it("explains a connection that needs a reconnect and names the button the page shows", () => {
+    expect(describeCommandError(new NeedsReconnectError())).toBe(
+      'Intuit no longer accepts the saved connection. Open http://localhost:3000 and select "Reconnect to QuickBooks".',
+    );
+  });
 
-    expect(text).toContain("Reconnect");
-    expect(text).toContain("http://localhost:3000");
+  it("sends a 401 to the button the page shows while it still says Connected", () => {
+    const text = describeCommandError(
+      new QuickBooksApiError("Intuit refused the request (HTTP 401).", 401),
+    );
+
+    expect(text).toBe(
+      'Intuit refused the request (HTTP 401). The saved access was probably revoked. Open http://localhost:3000 and select "Connect again".',
+    );
+  });
+
+  it("does not add a connect hint to another refusal", () => {
+    expect(
+      describeCommandError(
+        new QuickBooksApiError("Intuit refused the request (HTTP 400).", 400),
+      ),
+    ).toBe("Intuit refused the request (HTTP 400).");
+  });
+
+  it("names only buttons that the home page really has", () => {
+    // The messages above and the README quote the button names. If the page changes them,
+    // this fails, so the text cannot drift away from the screen.
+    const page = readFileSync(
+      "src/components/quickbooks-connection.tsx",
+      "utf8",
+    );
+    for (const label of [
+      "Connect to QuickBooks",
+      "Reconnect to QuickBooks",
+      "Connect again",
+    ]) {
+      expect(page).toContain(label);
+    }
   });
 
   it("passes on the fixed message of the other QuickBooks errors", () => {
     expect(
-      describeRefreshError(
+      describeCommandError(
         new QuickBooksUnavailableError(
           "Could not reach Intuit (TimeoutError).",
         ),
       ),
     ).toBe("Could not reach Intuit (TimeoutError).");
     expect(
-      describeRefreshError(
+      describeCommandError(
         new TokenRequestError(
           "Intuit refused the token request (HTTP 401, invalid_client).",
           401,
@@ -71,7 +106,7 @@ describe("describeRefreshError", () => {
   });
 
   it("names the variables of an environment error and never their values", () => {
-    const text = describeRefreshError(new EnvError(["QUICKBOOKS_CLIENT_ID"]));
+    const text = describeCommandError(new EnvError(["QUICKBOOKS_CLIENT_ID"]));
 
     expect(text).toContain("QUICKBOOKS_CLIENT_ID");
   });
@@ -84,7 +119,7 @@ describe("describeRefreshError", () => {
       },
     );
 
-    const text = describeRefreshError(error);
+    const text = describeCommandError(error);
 
     expect(text).toContain("ECONNREFUSED");
     expect(text).toContain("docker compose up -d");
@@ -93,7 +128,7 @@ describe("describeRefreshError", () => {
   });
 
   it("does not blame the database for an error that has nothing to do with it", () => {
-    const text = describeRefreshError(new RangeError("something else"));
+    const text = describeCommandError(new RangeError("something else"));
 
     expect(text).toContain("RangeError");
     expect(text).not.toContain("database");

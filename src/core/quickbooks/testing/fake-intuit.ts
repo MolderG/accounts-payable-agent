@@ -18,7 +18,7 @@ export type FakeReply = {
   body?: unknown;
 };
 
-type Handler = (
+export type Handler = (
   call: IntuitCall,
   callNumber: number,
 ) => FakeReply | Promise<FakeReply>;
@@ -89,4 +89,44 @@ export function tokenReply(
 /** A refusal in the OAuth 2.0 format: HTTP 400 with `{"error": "invalid_grant"}`. */
 export function errorReply(error: string, status = 400): FakeReply {
   return { status, body: { error } };
+}
+
+/** The query of a call to `/v3/company/<realm>/query`, decoded. */
+export function queryOf(call: IntuitCall): string {
+  return new URL(call.url).searchParams.get("query") ?? "";
+}
+
+/**
+ * A fake of the Intuit query endpoint for Vendor. It understands `COUNT(*)`, `STARTPOSITION` and
+ * `MAXRESULTS`, and leaves `Vendor` out of an empty page like the real one does.
+ */
+export function vendorQueryHandler(options: {
+  vendors: readonly unknown[];
+  /** What `COUNT(*)` answers. Defaults to the number of vendors. */
+  totalCount?: number;
+}): Handler {
+  return (call) => {
+    const query = queryOf(call);
+    if (/^SELECT COUNT\(\*\) FROM Vendor\b/.test(query)) {
+      return {
+        body: {
+          QueryResponse: {
+            totalCount: options.totalCount ?? options.vendors.length,
+          },
+        },
+      };
+    }
+    const start = Number(/STARTPOSITION (\d+)/.exec(query)?.[1] ?? 1);
+    const max = Number(/MAXRESULTS (\d+)/.exec(query)?.[1] ?? 100);
+    const page = options.vendors.slice(start - 1, start - 1 + max);
+    return {
+      body: {
+        QueryResponse: {
+          ...(page.length > 0 ? { Vendor: page } : {}),
+          startPosition: start,
+          maxResults: page.length,
+        },
+      },
+    };
+  };
 }

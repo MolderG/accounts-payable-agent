@@ -4,17 +4,19 @@
 // It prints times only. It never prints a token, the client secret or the key.
 import { getQuickBooksConfig } from "@/core/quickbooks/config";
 import {
-  describeRefreshError,
+  describeCommandError,
   formatTimes,
 } from "@/core/quickbooks/refresh-report";
 import { forceRefresh } from "@/core/quickbooks/tokens";
-import { getDb } from "@/db/client";
+import { getDb, type Database } from "@/db/client";
 
 // An async function, not a top-level `await`: tsx runs a .ts file in a package without
 // "type": "module" as CommonJS, and CommonJS has no top-level await.
 async function main() {
-  const database = getDb();
+  let database: Database | undefined;
   try {
+    // Inside the try, so a missing DATABASE_URL shows the friendly message, not a stack trace.
+    database = getDb();
     const report = await forceRefresh({
       db: database.db,
       config: getQuickBooksConfig(),
@@ -29,10 +31,10 @@ async function main() {
     }
     console.log("Renewed. The new tokens were saved encrypted.");
   } catch (error) {
-    console.error(`Not renewed. ${describeRefreshError(error)}`);
+    console.error(`Not renewed. ${describeCommandError(error)}`);
     process.exitCode = 1;
   } finally {
-    await database.close();
+    await database?.close();
   }
 }
 
